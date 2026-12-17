@@ -8,6 +8,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 from dotenv import load_dotenv
 from search_engine import TwinEpicsSearchEngine, DataNotFoundError
+from build_index import build_index
 
 load_dotenv()
 
@@ -20,7 +21,22 @@ data_dir = raw_data_dir if os.path.isabs(raw_data_dir) else os.path.join(BASE_DI
 search_engine = None
 init_error = None
 
+
+def _ensure_data_dir(target_dir: str) -> None:
+    required_files = ["chunks.parquet", "tfidf_matrix.npz", "tfidf_vectorizer.pkl", "bm25.pkl"]
+    if all(os.path.exists(os.path.join(target_dir, f)) for f in required_files):
+        return
+
+    for candidate in ("corpus/chunks.json", "corpus/chunks.parquet"):
+        corpus_path = os.path.join(BASE_DIR, candidate)
+        if os.path.exists(corpus_path):
+            print(f"RAG index missing in '{target_dir}'. Generating from '{corpus_path}'...")
+            build_index(target_dir, corpus_path)
+            return
+
+
 try:
+    _ensure_data_dir(data_dir)
     search_engine = TwinEpicsSearchEngine(data_dir=data_dir)
 except DataNotFoundError as e:
     init_error = str(e)

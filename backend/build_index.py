@@ -8,7 +8,7 @@ Generates (fit for < 512 MB RAM deployments such as Render):
   - data/bm25.pkl              (compact BM25Okapi sparse index)
 
 Usage:
-  python build_index.py [--data-dir data] [--corpus corpus/chunks.parquet]
+  python build_index.py [--data-dir data] [--corpus corpus/chunks.json]
 """
 
 import argparse
@@ -112,7 +112,7 @@ def build_index(data_dir: str, corpus_path: str, max_features: int = 40000) -> N
 def main():
     parser = argparse.ArgumentParser(description="Build lightweight Twin Epics RAG index")
     parser.add_argument("--data-dir", default="data", help="Output directory for index files")
-    parser.add_argument("--corpus", default="corpus/chunks.parquet", help="Path to corpus Parquet or JSON")
+    parser.add_argument("--corpus", default="corpus/chunks.json", help="Path to corpus JSON or Parquet")
     parser.add_argument("--max-features", type=int, default=40000, help="Max TF-IDF char n-gram features")
     args = parser.parse_args()
 
@@ -125,8 +125,15 @@ def main():
         corpus_path = os.path.join(script_dir, args.corpus)
 
     if not os.path.exists(corpus_path):
-        print(f"Corpus not found: {corpus_path}", file=sys.stderr)
-        sys.exit(1)
+        fallback_parquet = os.path.join(script_dir, "corpus", "chunks.parquet")
+        fallback_json = os.path.join(script_dir, "corpus", "chunks.json")
+        if os.path.exists(fallback_parquet):
+            corpus_path = fallback_parquet
+        elif os.path.exists(fallback_json):
+            corpus_path = fallback_json
+        else:
+            print(f"Corpus not found: {corpus_path}", file=sys.stderr)
+            sys.exit(1)
 
     if os.path.isabs(args.data_dir):
         data_dir = args.data_dir

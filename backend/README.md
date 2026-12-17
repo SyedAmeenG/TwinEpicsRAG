@@ -16,7 +16,7 @@ Flask REST API for source-aware RAG over *Silappatikaram* and *Manimegalai* (8,2
 ## Render / Low-Memory Deployment (512 MB RAM Safe)
 
 1. Root directory: `backend`
-2. Build command: `pip install -r requirements.txt` (pre-built index in `data/` is included; or run `python build_index.py --data-dir data --corpus corpus/chunks.parquet`)
+2. Build command: `pip install -r requirements.txt && python build_index.py --data-dir data --corpus corpus/chunks.json` (or Docker build automatically generates `data/` from `corpus/chunks.json`, and `app.py` also auto-generates `data/` on startup if missing)
 3. Start command: `gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120 app:app`
 4. Environment variables:
    - `GEMINI_API_KEY` = your Gemini API key
@@ -34,6 +34,6 @@ Flask REST API for source-aware RAG over *Silappatikaram* and *Manimegalai* (8,2
 
 ```bash
 pip install -r requirements.txt
-python build_index.py --data-dir data --corpus corpus/chunks.parquet
+python build_index.py --data-dir data --corpus corpus/chunks.json
 python app.py
 ```

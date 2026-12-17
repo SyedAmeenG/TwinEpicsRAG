@@ -20,13 +20,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app.py search_engine.py build_index.py ./
-COPY corpus/ corpus/
-COPY data/ data/
+COPY corpus/chunks.json corpus/chunks.json
 
-# Build index only if pre-built data files are missing
-RUN if [ ! -f data/bm25.pkl ] || [ ! -f data/tfidf_matrix.npz ]; then \
-        python build_index.py --data-dir data --corpus corpus/chunks.parquet; \
-    fi
+# Generate lightweight 8,296-chunk RAG index assets in /app/data during image build
+RUN python build_index.py --data-dir data --corpus corpus/chunks.json
 
 EXPOSE 7860
 

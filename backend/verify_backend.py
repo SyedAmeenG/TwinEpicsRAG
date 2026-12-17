@@ -17,7 +17,9 @@ if not os.path.exists(os.path.join(data_dir, "chunks.parquet")):
     try:
         from build_index import build_index
         script_dir = os.path.dirname(os.path.abspath(__file__))
-        corpus_path = os.path.join(script_dir, "corpus", "chunks.parquet")
+        corpus_path = os.path.join(script_dir, "corpus", "chunks.json")
+        if not os.path.exists(corpus_path):
+            corpus_path = os.path.join(script_dir, "corpus", "chunks.parquet")
         build_index(data_dir, corpus_path)
     except Exception as e:
         print(f"Failed to build index: {e}")
