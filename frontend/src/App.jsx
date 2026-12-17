@@ -214,12 +214,14 @@ export default function App() {
 
   return (
     <div className="app-container">
+      {/* Tamil Floating Particle Background */}
       <TamilBackground />
 
       <header className="main-header">
         <div className="header-crest">
-          <span className="crest-tamil text-accent-sil">சி</span>
-          <span className="crest-tamil text-accent-man">ம</span>
+          <span className="crest-tamil text-accent-sil">சிலப்பதிகாரம்</span>
+          <span className="crest-tamil text-black">X</span>
+          <span className="crest-tamil text-accent-man">மணிமேகலை</span>
         </div>
         <h1 className="header-title">Twin Epics Scholar RAG</h1>
         <p className="header-subtitle">
@@ -228,7 +230,7 @@ export default function App() {
         <div className="header-divider">
           <span className="divider-diamond"></span>
         </div>
-        <p className="header-paper-ref">NCVPRIPG 2026 • PAPER ID 277</p>
+
       </header>
 
       <main className="main-content">
@@ -245,9 +247,7 @@ export default function App() {
             <span className="status-text">
               Backend Server:{' '}
               {backendStatus === 'online' ? (
-                <strong className="text-success">
-                  Online {backendStats?.gemini_api_configured ? '(Gemini Active)' : '(Extractive Mode)'}
-                </strong>
+                <strong className="text-success">Online {backendStats?.gemini_api_configured ? "(API Active)" : "(Extractive Mode)"}</strong>
               ) : backendStatus === 'checking' ? (
                 'Syncing...'
               ) : (
@@ -255,9 +255,7 @@ export default function App() {
               )}
             </span>
             {backendStatus === 'offline' && (
-              <button className="btn-refresh" onClick={fetchBackendStats} type="button">
-                🔄 Retry
-              </button>
+              <button className="btn-refresh" onClick={fetchBackendStats}>🔄 Retry</button>
             )}
           </div>
 
@@ -289,7 +287,7 @@ export default function App() {
               <select
                 id="k-value"
                 value={k}
-                onChange={(e) => setK(Number(e.target.value))}
+                onChange={(e) => setK(e.target.value)}
                 className="select-input"
               >
                 <option value={5}>5 Chunks</option>
@@ -301,7 +299,6 @@ export default function App() {
 
             <button
               className="btn-primary"
-              type="button"
               disabled={loading || !query.trim()}
               onClick={() => handleSearch()}
             >
@@ -323,7 +320,6 @@ export default function App() {
               {PRESETS.map((preset, idx) => (
                 <button
                   key={idx}
-                  type="button"
                   className="preset-btn"
                   onClick={() => triggerPreset(preset.query)}
                   disabled={loading}
@@ -343,15 +339,19 @@ export default function App() {
               <h3 className="stats-title">Corpus Stats (தேடுபொறி தரவு)</h3>
               <div className="stats-grid">
                 <div className="stat-item">
-                  <span className="stat-val">{totalChunks.toLocaleString()}</span>
+                  <span className="stat-val">{backendStats.total_chunks}</span>
                   <span className="stat-lbl">Total Chunks</span>
                 </div>
                 <div className="stat-item">
-                  <span className="stat-val">{silCount.toLocaleString()}</span>
+                  <span className="stat-val">
+                    {backendStats.epic_breakdown?.Silappatikaram || 0}
+                  </span>
                   <span className="stat-lbl">Silappatikaram</span>
                 </div>
                 <div className="stat-item">
-                  <span className="stat-val">{maniCount.toLocaleString()}</span>
+                  <span className="stat-val">
+                    {backendStats.epic_breakdown?.Manimegalai || 0}
+                  </span>
                   <span className="stat-lbl">Manimegalai</span>
                 </div>
               </div>
@@ -360,95 +360,75 @@ export default function App() {
         </section>
 
         {/* Right Panel: Results & Diagnostics */}
-        <section className="results-section card" ref={resultsRef}>
+        <section className="results-section card">
           <div className="card-decor-header">
             <span className="card-decor-tamil">விளக்கம்</span>
           </div>
-
+          {/* Loading state overlay */}
           {loading && (
             <div className="loading-overlay">
               <div className="spinner"></div>
               <p className="loading-msg">Searching Twin Epics Database...</p>
-              <span className="loading-sub">Intent Routing → Hybrid Search → Reranking → Gemini QA</span>
+              <span className="loading-sub">Intent Routing → Hybrid Search → Cross-Encoder Rerank → Gemini QA</span>
             </div>
           )}
 
+          {/* Error message */}
           {error && <div className="error-banner">❌ {error}</div>}
 
+          {/* Empty state */}
           {!result && !error && !loading && (
             <div className="empty-state">
               <div className="empty-icon">📜</div>
               <h3>Scholarly Knowledge Engine</h3>
               <p>
-                Submit a query to evaluate across {totalChunks ? totalChunks.toLocaleString() : '8,296'} classical Tamil chunks. The system detects source-attribution intent and retrieves grounded verses with zero cross-context leakage.
+                Submit a query to evaluate. The system will detect source-attribution intent and fetch historical verses with zero cross-context leakage.
               </p>
             </div>
           )}
 
+          {/* Active Result layout */}
           {result && !loading && (
-            <div className="result-container">
-              {/* Quick-jump navigation bar (helpful on mobile & long answers) */}
-              <nav className="tabs-nav" aria-label="Result sections">
-                <button
-                  type="button"
-                  className="tab-btn active"
-                  onClick={() => scrollToSection(responseRef)}
-                >
-                  📜 Response
-                </button>
-                <button
-                  type="button"
-                  className="tab-btn"
-                  onClick={() => scrollToSection(evidenceRef)}
-                >
-                  📖 Evidence ({result.retrieved_passages?.length || 0})
-                </button>
-                <button
-                  type="button"
-                  className="tab-btn"
-                  onClick={() => scrollToSection(pipelineRef)}
-                >
-                  📊 Pipeline
-                </button>
-              </nav>
-
+            <div className="result-container" style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
               {/* 1. Scholarly Response Section */}
-              <div className="result-section-block" ref={responseRef}>
+              <div className="result-section-block">
                 <h3 className="section-title">📜 Scholarly Response</h3>
                 <div className="academic-scroll">
-                  <div className="scroll-watermark" aria-hidden="true">தமிழ் காப்பியம்</div>
+                  <div className="scroll-watermark">தமிழ் காப்பியம்</div>
                   <div className="scroll-header">
                     <span>FOLIO ID: 277</span>
                     <span>SOURCE-AWARE ATTRIBUTION SYSTEM</span>
                   </div>
 
                   <div className="query-display">
-                    <strong>Scholarly Focus:</strong> &ldquo;{lastSearchedQuery || query}&rdquo;
+                    <strong>Scholarly Focus:</strong> &ldquo;{query}&rdquo;
                   </div>
 
-                  <FormattedAnswer text={result.answer} />
+                  <div className="scholarly-text">
+                    {result.answer}
+                  </div>
 
                   <div className="scholarly-sources">
                     <span className="sources-label">Validated Context Chapters:</span>
                     <div className="sources-chips">
-                      {result.sources?.map((src, i) => (
+                      {result.sources.map((src, i) => (
                         <span key={i} className="source-chip">🏛️ {src}</span>
                       ))}
                     </div>
                   </div>
 
                   <div className="scroll-footer">
-                    Grounded Response Generated via Hybrid RRF + Multi-Signal Reranking
+                    Grounded Response Generated via RRF + Cross-Encoder Reranking
                   </div>
                 </div>
               </div>
 
               {/* 2. Evidence (Retrieved Chunks) Section */}
-              <div className="result-section-block" ref={evidenceRef}>
+              <div className="result-section-block">
                 <h3 className="section-title">📖 Evidence (Retrieved Chunks)</h3>
                 <div className="passages-list">
                   <p className="tab-intro">
-                    Showing the top context segments retrieved from {totalChunks ? totalChunks.toLocaleString() : '8,296'} Twin Epics chunks.
+                    Showing the top context segments retrieved from the Twin Epics vector space.
                   </p>
                   {result.retrieved_passages?.map((passage, idx) => (
                     <div key={idx} className="passage-card">
@@ -457,7 +437,7 @@ export default function App() {
                           {passage.epic}
                         </span>
                         <span className="chapter-label">📖 {passage.chapter}</span>
-                        <span className="score-badge">Rerank Score: {passage.score}</span>
+                        <span className="score-badge">CE Rerank Score: {passage.score}</span>
                       </div>
                       <p className="passage-body">&ldquo;{passage.text}&rdquo;</p>
                     </div>
@@ -466,10 +446,10 @@ export default function App() {
               </div>
 
               {/* 3. Pipeline Performance Section */}
-              <div className="result-section-block" ref={pipelineRef}>
+              <div className="result-section-block">
                 <h3 className="section-title">📊 Performance Profile</h3>
                 <div className="pipeline-diag">
-                  <h4 className="diag-section-title">Intent Classification &amp; Source Guardrails</h4>
+                  <h3 className="diag-section-title">Intent Classification & Source Guardrails</h3>
                   <div className="diag-card text-center">
                     <span className="diag-label">Identified Target Epic:</span>
                     <div className={`intent-box ${result.intent.toLowerCase()}`}>
@@ -478,11 +458,11 @@ export default function App() {
                     <p className="diag-desc">
                       {result.intent === 'Both'
                         ? 'This query links both epics. Searching concurrently across both datasets without scalar filters.'
-                        : `Identified exclusive reference to ${result.intent}. Completely bypassed opposing epic segments to eliminate cross-source noise.`}
+                        : `Identified exclusive reference to ${result.intent}. Completely bypassed opposing epic vector segments to eliminate noise.`}
                     </p>
                   </div>
 
-                  <h4 className="diag-section-title">Retrieval Latency Profile</h4>
+                  <h3 className="diag-section-title">Retrieval Latency Profile</h3>
                   <div className="diag-grid">
                     <div className="diag-card">
                       <span className="diag-label">Pipeline Latency:</span>
@@ -491,53 +471,41 @@ export default function App() {
                     </div>
                     <div className="diag-card">
                       <span className="diag-label">Search Strategy:</span>
-                      <div className="diag-val text-sm">Hybrid Sparse-Subword</div>
-                      <span className="diag-unit">
-                        {backendStats?.search_mode || 'BM25 + Char-TFIDF + RRF Fusion'}
-                      </span>
+                      <div className="diag-val text-sm">Hybrid Dense-Sparse</div>
+                      <span className="diag-unit">MiniLM-L12-v2 Dense + BM25 Sparse with RRF Fusion</span>
                     </div>
                   </div>
 
-                  <h4 className="diag-section-title">End-to-End Flow Graph</h4>
+                  <h3 className="diag-section-title">End-to-End Flow Graph</h3>
                   <div className="topology-flow">
                     <div className="flow-step">
                       <span className="step-num">1</span>
-                      <div className="flow-step-text">
-                        <span className="step-name">Tamil Tokenizer</span>
-                        <span className="step-details">Bilingual Expansion</span>
-                      </div>
+                      <span className="step-name">Regex Tokenizer</span>
+                      <span className="step-details">Tamil Clean Filter</span>
                     </div>
-                    <div className="flow-arrow" aria-hidden="true">➡️</div>
+                    <div className="flow-arrow">➡️</div>
                     <div className="flow-step active">
                       <span className="step-num">2</span>
-                      <div className="flow-step-text">
-                        <span className="step-name">Intent Router</span>
-                        <span className="step-details">{result.intent} Mode</span>
-                      </div>
+                      <span className="step-name">Intent Classifier</span>
+                      <span className="step-details">{result.intent} Mode</span>
                     </div>
-                    <div className="flow-arrow" aria-hidden="true">➡️</div>
+                    <div className="flow-arrow">➡️</div>
                     <div className="flow-step">
                       <span className="step-num">3</span>
-                      <div className="flow-step-text">
-                        <span className="step-name">Hybrid Retriever</span>
-                        <span className="step-details">RRF Fusion (k={k})</span>
-                      </div>
+                      <span className="step-name">Hybrid Retriever</span>
+                      <span className="step-details">RRF Fusion (k={k})</span>
                     </div>
-                    <div className="flow-arrow" aria-hidden="true">➡️</div>
+                    <div className="flow-arrow">➡️</div>
                     <div className="flow-step">
                       <span className="step-num">4</span>
-                      <div className="flow-step-text">
-                        <span className="step-name">Multi-Signal Rerank</span>
-                        <span className="step-details">Entity + Subword</span>
-                      </div>
+                      <span className="step-name">Cross-Encoder</span>
+                      <span className="step-details">MiniLM Reranker</span>
                     </div>
-                    <div className="flow-arrow" aria-hidden="true">➡️</div>
+                    <div className="flow-arrow">➡️</div>
                     <div className="flow-step">
                       <span className="step-num">5</span>
-                      <div className="flow-step-text">
-                        <span className="step-name">Gemini Synthesis</span>
-                        <span className="step-details">Grounded Citations</span>
-                      </div>
+                      <span className="step-name">Gemini synthesis</span>
+                      <span className="step-details">Grounded Text</span>
                     </div>
                   </div>
                 </div>
@@ -546,11 +514,6 @@ export default function App() {
           )}
         </section>
       </main>
-
-      <footer className="main-footer">
-        <p>Twin Epics Scholar RAG — Source-Aware Retrieval for Silappatikaram &amp; Manimegalai</p>
-        <p className="footer-links">NCVPRIPG 2026 • Paper ID 277</p>
-      </footer>
     </div>
   );
 }
